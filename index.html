@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doppler Ripple Basin — Interactive Mach Cone &amp; Acoustic Pitch Shifter</title>
+  <meta name="description" content="Drag an emitting beacon past Mach 1 across a dark acoustic pond to watch sharp Mach cones emerge live and hear the passing-siren Doppler pitch plunge via Web Audio.">
+  <meta name="theme-color" content="#050a0e">
+  <link rel="canonical" href="https://1nc0gn30.github.io/micro-wave-doppler/">
+
+  <!-- OpenGraph / Twitter Meta -->
+  <meta property="og:title" content="Doppler Ripple Basin — Live Mach Cone &amp; Web Audio Pitch Shifter">
+  <meta property="og:description" content="Drag an emitting beacon past Mach 1 across a dark pond to watch sharp Mach cones emerge live and hear the exact passing-siren frequency plunge.">
+  <meta property="og:url" content="https://1nc0gn30.github.io/micro-wave-doppler/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://1nc0gn30.github.io/micro-wave-doppler/og-doppler-basin.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@1nc0gn30">
+  <meta name="twitter:creator" content="@1nc0gn30">
+  <meta name="twitter:title" content="Doppler Ripple Basin — Mach Cone &amp; Acoustic Simulator">
+  <meta name="twitter:description" content="Drag an emitting beacon past Mach 1 across a dark pond and hear the passing-siren Doppler pitch plunge in real time.">
+  <meta name="twitter:image" content="https://1nc0gn30.github.io/micro-wave-doppler/og-doppler-basin.png">
+
+  <!-- Fonts: Syne, Space Grotesk, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Schema.org JSON-LD @graph -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Doppler Ripple Basin",
+        "url": "https://1nc0gn30.github.io/micro-wave-doppler/",
+        "description": "Interactive Canvas 2D wave simulator and Web Audio API Doppler pitch shifter. Drag an emitting beacon past Mach 1 across a dark acoustic pond to observe Mach cones, shock fronts, sonic booms, and real-time passing-siren frequency shifts.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "browserRequirements": "Requires JavaScript, HTML5 Canvas 2D, and Web Audio API.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "creator": {
+          "@type": "Person",
+          "name": "Neal Frazier",
+          "alternateName": "Neal Frazier Tech",
+          "url": "https://www.nealfrazier.tech"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "NullAI Platform",
+          "url": "https://nullai.tech"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Doppler Ripple Basin simulate Mach cones and pitch shifting?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The simulator spawns expanding circular wavefronts at the beacon's emission rate and computes the exact radial velocity between source and listener every animation frame. The Web Audio API modulates oscillator pitch, stereo panning, and proximity gain using the acoustic Doppler equation f = f0 * (c + vL) / (c - vS), and triggers a synthesized sonic boom impulse when a supersonic Mach cone sweeps past the listener ear."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is the pitch plunge sharpest when whipping the beacon close to the listener?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The radial velocity component toward the ear equals total speed multiplied by the cosine of the bearing angle. When the beacon is far away, that cosine stays near +1 or -1. As it passes close to the ear, the bearing angle swings through 90 degrees almost instantaneously, causing the observed frequency to drop rapidly from high to low."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Doppler Ripple Basin require any downloads, accounts, or backend servers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The entire physics engine, Canvas 2D renderer, and Web Audio synthesizer run 100% client-side in your browser with zero paywalls, tracking, or external servers."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-void: #050a0e;
+      --bg-basin: #04090d;
+      --bg-panel: rgba(9, 17, 23, 0.88);
+      --bg-panel-solid: #0a141c;
+      --bg-control: #0f1d27;
+      --bg-control-hover: #152836;
+      --border: rgba(94, 214, 206, 0.16);
+      --border-strong: rgba(94, 214, 206, 0.34);
+      --text-primary: #e8f1f2;
+      --text-secondary: #8ea6b0;
+      --text-muted: #5a737e;
+      --cyan: #2ee6d6;
+      --cyan-soft: rgba(46, 230, 214, 0.16);
+      --cyan-glow: rgba(46, 230, 214, 0.45);
+      --coral: #ff6b4a;
+      --coral-soft: rgba(255, 107, 74, 0.16);
+      --coral-glow: rgba(255, 107, 74, 0.52);
+      --amber: #f5b942;
+      --ivory: #f4efe6;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Space Grotesk', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(46, 230, 214, 0.08), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 8%, rgba(255, 107, 74, 0.07), transparent 55%),
+        var(--bg-void);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(46, 230, 214, 0.14), rgba(255, 107, 74, 0.12));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-copy {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .badge-day {
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(46, 230, 214, 0.28);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--ivory);
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-control);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0 15px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-control-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .btn-audio {
+      background: var(--cyan-soft);
+      border-color: rgba(46, 230, 214, 0.45);
+      color: var(--cyan);
+    }
+
+    .btn-audio:hover {
+      background: rgba(46, 230, 214, 0.24);
+    }
+
+    .btn-audio.is-active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #031012;
+      box-shadow: 0 0 24px rgba(46, 230, 214, 0.28);
+    }
+
+    .btn-coffee {
+      border-color: rgba(245, 185, 66, 0.32);
+      color: var(--amber);
+      background: rgba(245, 185, 66, 0.08);
+    }
+
+    .btn-coffee:hover {
+      background: rgba(245, 185, 66, 0.16);
+      border-color: rgba(245, 185, 66, 0.55);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.9;
+    }
+
+    .is-active .status-dot {
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Main Workstation Grid */
+    .workstation {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Basin Stage */
+    .basin-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      background: var(--bg-basin);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .basin-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(420px, 64vh, 660px);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #basin-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #basin-canvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    .hud-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .mach-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(5, 11, 16, 0.82);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mach-pill.is-supersonic {
+      border-color: rgba(255, 107, 74, 0.65);
+      box-shadow: 0 0 22px rgba(255, 107, 74, 0.22);
+    }
+
+    .mach-pill .label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .mach-pill .val {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+
+    .mach-pill.is-supersonic .val {
+      color: var(--coral);
+    }
+
+    .mach-pill .regime {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .mach-pill.is-supersonic .regime {
+      background: var(--coral-soft);
+      color: var(--coral);
+    }
+
+    .hint-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(5, 11, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: opacity 0.45s ease;
+    }
+
+    .hint-pill.is-hidden {
+      opacity: 0;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: rgba(6, 12, 17, 0.94);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .swatch-source { background: var(--coral); box-shadow: 0 0 8px var(--coral-glow); }
+    .swatch-listener { background: var(--ivory); box-shadow: 0 0 8px rgba(244, 239, 230, 0.6); }
+    .swatch-wave { background: var(--cyan); box-shadow: 0 0 8px var(--cyan-glow); }
+
+    /* Control Rack */
+    .rack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric {
+      background: rgba(5, 10, 14, 0.72);
+      border: 1px solid rgba(94, 214, 206, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ivory);
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .metric-value.is-high { color: var(--cyan); }
+    .metric-value.is-low { color: var(--coral); }
+    .metric-value.is-amber { color: var(--amber); }
+
+    /* Strip Chart */
+    .chart-wrap {
+      position: relative;
+      height: 102px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #04080b;
+      border: 1px solid rgba(94, 214, 206, 0.14);
+    }
+
+    #doppler-chart {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Segmented Pill Groups */
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .pill-grid.two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(94, 214, 206, 0.14);
+      background: var(--bg-control);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-control-hover);
+    }
+
+    .pill-btn.is-active {
+      color: #031012;
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .pill-btn[data-mode="supersonic"].is-active {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #140704;
+    }
+
+    .pill-btn[data-mode="transonic"].is-active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #140e02;
+    }
+
+    /* Sliders */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .slider-head label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .slider-head output {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ivory);
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(94, 214, 206, 0.22);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ivory);
+      border: 2px solid var(--cyan);
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(46, 230, 214, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(94, 214, 206, 0.22);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ivory);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 12px rgba(46, 230, 214, 0.45);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .action-row .btn {
+      font-size: 12px;
+      padding: 0 8px;
+    }
+
+    /* Editorial Notes Section */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .note-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .note-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .note-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ivory);
+    }
+
+    .note-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .formula {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ivory);
+      background: rgba(4, 9, 13, 0.85);
+      border: 1px solid rgba(94, 214, 206, 0.16);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      margin-top: auto;
+    }
+
+    /* FAQ */
+    .faq-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .faq-section h2 {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      color: var(--ivory);
+      margin-bottom: 2px;
+    }
+
+    details.faq-item {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0 16px;
+    }
+
+    details.faq-item summary {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ivory);
+      list-style: none;
+    }
+
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    details.faq-item[open] summary::after {
+      content: "−";
+      color: var(--coral);
+    }
+
+    details.faq-item p {
+      padding-bottom: 14px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 8px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--text-primary);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(94, 214, 206, 0.3);
+      padding-bottom: 1px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .footer-links a.coffee-link {
+      color: var(--amber);
+      border-color: rgba(245, 185, 66, 0.45);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1060px) {
+      .workstation {
+        grid-template-columns: 1fr;
+      }
+      .rack {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .rack .panel:first-child {
+        grid-column: 1 / -1;
+      }
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        padding: 12px 12px 28px;
+        gap: 14px;
+      }
+      .basin-canvas-wrap {
+        height: 360px;
+      }
+      .rack {
+        grid-template-columns: 1fr;
+      }
+      .hint-pill {
+        display: none;
+      }
+      .topbar-actions {
+        width: 100%;
+      }
+      .topbar-actions .btn {
+        flex: 1 1 auto;
+      }
+      .legend-bar {
+        font-size: 10.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .is-active .status-dot {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" role="img" aria-label="Mach cone acoustic ripple emblem">
+            <title>Doppler Ripple Basin Logo</title>
+            <circle cx="15" cy="13" r="9.5" stroke="#2ee6d6" stroke-width="1.3" stroke-opacity="0.45"/>
+            <circle cx="12" cy="13" r="6" stroke="#2ee6d6" stroke-width="1.5" stroke-opacity="0.8"/>
+            <path d="M5 13L21.5 5.5M5 13L21.5 20.5" stroke="#ff6b4a" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="5.5" cy="13" r="2.6" fill="#ff6b4a"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="eyebrow">
+            <span class="badge-day">#080 • Day 25</span>
+            <span>Physics &amp; Sound</span>
+            <span>•</span>
+            <span>100 Websites in 30 Days</span>
+          </div>
+          <h1>Doppler Ripple Basin</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="audio-toggle" class="btn btn-audio" type="button" aria-pressed="false">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="audio-label">Enable Audio</span>
+        </button>
+        <a class="btn btn-coffee" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">
+          &#9749; Buy Us a Coffee
+        </a>
+      </div>
+    </header>
+
+    <main class="workstation">
+      <section class="basin-card" aria-label="Interactive Doppler wave basin">
+        <div class="basin-canvas-wrap">
+          <canvas id="basin-canvas" aria-label="Interactive dark acoustic pond showing expanding circular wavefronts, draggable emitting beacon, draggable virtual listener ear, and live Mach cone shock fronts when supersonic."></canvas>
+
+          <div class="hud-overlay-top">
+            <div id="mach-pill" class="mach-pill" aria-live="polite">
+              <span class="label">Mach</span>
+              <span id="hud-mach" class="val">0.00</span>
+              <span id="hud-regime" class="regime">Subsonic</span>
+            </div>
+            <div id="drag-hint" class="hint-pill">Drag the coral beacon or ivory ear • Whip fast past Mach 1</div>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <div class="legend-items">
+            <span class="legend-item"><span class="swatch swatch-source"></span>Emitter Beacon (S)</span>
+            <span class="legend-item"><span class="swatch swatch-listener"></span>Listener Ear (L)</span>
+            <span class="legend-item"><span class="swatch swatch-wave"></span>Wavefront (c)</span>
+          </div>
+          <span id="boom-indicator">Ready • Click Enable Audio for live pitch shift</span>
+        </div>
+      </section>
+
+      <aside class="rack" aria-label="Simulation controls and acoustic telemetry">
+        <!-- Telemetry & Strip Chart -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Acoustic Telemetry</span>
+            <span id="boom-count" style="color: var(--amber);">0 booms</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="metric">
+              <div class="metric-label">Observed Freq</div>
+              <div id="read-freq" class="metric-value is-high">320 Hz</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Pitch Shift</div>
+              <div id="read-shift" class="metric-value">0.0 st</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Mach Angle &mu;</div>
+              <div id="read-angle" class="metric-value is-amber">&mdash;</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Radial v<sub>r</sub></div>
+              <div id="read-vr" class="metric-value">0 px/s</div>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="doppler-chart" aria-label="Live scrolling frequency curve showing the observed Doppler pitch relative to the emitted base frequency."></canvas>
+          </div>
+        </div>
+
+        <!-- Flight Mode & Audio Voice -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Beacon Trajectory</span>
+            <span id="mode-readout">Manual</span>
+          </div>
+          <div class="pill-grid" role="group" aria-label="Beacon flight mode">
+            <button class="pill-btn is-active" type="button" data-mode="manual">Manual</button>
+            <button class="pill-btn" type="button" data-mode="subsonic">Subsonic</button>
+            <button class="pill-btn" type="button" data-mode="transonic">Transonic</button>
+            <button class="pill-btn" type="button" data-mode="supersonic">Supersonic</button>
+            <button class="pill-btn" type="button" data-mode="orbit">Orbit</button>
+            <button class="pill-btn" type="button" id="btn-pause">Pause</button>
+          </div>
+
+          <div class="panel-title" style="margin-top: 14px;">
+            <span>Sound Profile</span>
+            <span id="voice-readout">Siren</span>
+          </div>
+          <div class="pill-grid two-col" role="group" aria-label="Sound synthesizer profile">
+            <button class="pill-btn is-active" type="button" data-voice="siren">Passing Siren</button>
+            <button class="pill-btn" type="button" data-voice="tone">Pure Tone</button>
+            <button class="pill-btn" type="button" data-voice="jet">Jet Turbine</button>
+            <button class="pill-btn" type="button" data-voice="sonar">Sonar Pulse</button>
+          </div>
+        </div>
+
+        <!-- Acoustic Sliders -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Medium &amp; Emitter</span>
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-freq">Base Frequency (f&#8320;)</label>
+                <output id="out-freq" for="slider-freq">320 Hz</output>
+              </div>
+              <input id="slider-freq" type="range" min="150" max="620" value="320" step="2">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-speed">Wave Speed (c)</label>
+                <output id="out-speed" for="slider-speed">210 px/s</output>
+              </div>
+              <input id="slider-speed" type="range" min="120" max="380" value="210" step="5">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-emit">Ripple Cadence</label>
+                <output id="out-emit" for="slider-emit">11 Hz</output>
+              </div>
+              <input id="slider-emit" type="range" min="4" max="22" value="11" step="1">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slider-vol">Audio Gain</label>
+                <output id="out-vol" for="slider-vol">65%</output>
+              </div>
+              <input id="slider-vol" type="range" min="0" max="100" value="65" step="1">
+            </div>
+
+            <div class="action-row">
+              <button id="btn-clear" class="btn" type="button">Clear Rings</button>
+              <button id="btn-reset" class="btn" type="button">Reset Nodes</button>
+              <button id="btn-boom-test" class="btn" type="button">Test Boom</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section class="notes-grid" aria-label="Physics explanation">
+      <article class="note-card">
+        <span class="note-index">01 / Pitch Shift</span>
+        <h2>The Passing-Siren Drop</h2>
+        <p>When the emitter approaches the listener ear, successive wavefront crests arrive closer together, raising observed pitch. The instant it sweeps past broadside, the radial velocity flips sign and the frequency plunges.</p>
+        <div class="formula">f<sub>obs</sub> = f&#8320; &middot; (c + v<sub>L</sub>) / (c &minus; v<sub>S</sub>)</div>
+      </article>
+
+      <article class="note-card">
+        <span class="note-index">02 / Shock Geometry</span>
+        <h2>Mach Cone Emergence</h2>
+        <p>At Mach 1.00, wavefronts stack into a flat wall moving with the beacon. Push faster than the medium speed and the circular rings trail behind inside a crisp V-shaped tangent envelope whose angle narrows as speed climbs.</p>
+        <div class="formula">sin(&mu;) = c / v<sub>S</sub> = 1 / M</div>
+      </article>
+
+      <article class="note-card">
+        <span class="note-index">03 / Acoustic Impulse</span>
+        <h2>Live N-Wave Sonic Boom</h2>
+        <p>As the supersonic cone edge sweeps over the virtual listener ear, compressed pressure energy arrives all at once. The Web Audio engine fires a low-end pressure thump paired with a brief filtered crack.</p>
+        <div class="formula">M &ge; 1.0 &rArr; cone sweep triggers boom</div>
+      </article>
+    </section>
+
+    <section class="faq-section" aria-label="Frequently asked questions">
+      <h2>Frequently Asked Questions</h2>
+      <details class="faq-item">
+        <summary>How do I trigger a sharp Mach cone manually?</summary>
+        <p>Drag the coral emitter beacon quickly across the dark pond—faster than the wave speed slider (c). Watch the HUD Mach readout cross 1.00 and turn coral as the amber tangent cone snaps into place. You can also tap the <strong>Supersonic</strong> button to watch an automated Mach 1.65 flyby whip past the ear.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Why does the audio sound different when I choose Passing Siren vs Pure Tone?</summary>
+        <p>Pure Tone uses a single clean sine wave so you can hear the exact mathematical interval shift. Passing Siren layers dual harmonic oscillators with gentle modulation and a resonant filter for the unmistakable emergency-vehicle sweep across stereo left/right space.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does everything run locally in the browser?</summary>
+        <p>Yes. All Canvas 2D wave simulation, Mach cone tangent math, and Web Audio synthesis run 100% client-side with zero external APIs, paywalls, or backend dependencies.</p>
+      </details>
+    </section>
+
+    <footer class="site-footer">
+      <div>Engineered by <strong>Neal Frazier Tech</strong> (@1nc0gn30) &bull; NullAI Platform</div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="https://www.nealfrazier.tech/autopilot-100" target="_blank" rel="noopener noreferrer">Autopilot 100</a>
+        <a href="https://x.com/nealfraziertech" target="_blank" rel="noopener noreferrer">X / @nealfraziertech</a>
+        <a class="coffee-link" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">&#9749; Buy Us a Coffee</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -------------------- DOM References -------------------- */
+      const canvas = document.getElementById("basin-canvas");
+      const ctx = canvas.getContext("2d");
+      const chartCanvas = document.getElementById("doppler-chart");
+      const chartCtx = chartCanvas.getContext("2d");
+
+      const elAudioBtn = document.getElementById("audio-toggle");
+      const elAudioLabel = document.getElementById("audio-label");
+      const elMachPill = document.getElementById("mach-pill");
+      const elHudMach = document.getElementById("hud-mach");
+      const elHudRegime = document.getElementById("hud-regime");
+      const elHint = document.getElementById("drag-hint");
+      const elBoomInd = document.getElementById("boom-indicator");
+      const elBoomCount = document.getElementById("boom-count");
+
+      const elReadFreq = document.getElementById("read-freq");
+      const elReadShift = document.getElementById("read-shift");
+      const elReadAngle = document.getElementById("read-angle");
+      const elReadVr = document.getElementById("read-vr");
+      const elModeReadout = document.getElementById("mode-readout");
+      const elVoiceReadout = document.getElementById("voice-readout");
+
+      const sliderFreq = document.getElementById("slider-freq");
+      const sliderSpeed = document.getElementById("slider-speed");
+      const sliderEmit = document.getElementById("slider-emit");
+      const sliderVol = document.getElementById("slider-vol");
+
+      const outFreq = document.getElementById("out-freq");
+      const outSpeed = document.getElementById("out-speed");
+      const outEmit = document.getElementById("out-emit");
+      const outVol = document.getElementById("out-vol");
+
+      const btnPause = document.getElementById("btn-pause");
+      const btnClear = document.getElementById("btn-clear");
+      const btnReset = document.getElementById("btn-reset");
+      const btnBoomTest = document.getElementById("btn-boom-test");
+
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+      const voiceButtons = Array.from(document.querySelectorAll("[data-voice]"));
+
+      /* -------------------- Simulation State -------------------- */
+      const state = {
+        width: 800,
+        height: 520,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        paused: false,
+        mode: "manual",
+        voice: "siren",
+        audioEnabled: false,
+        hasInteracted: false,
+
+        // Physics parameters
+        baseFreq: Number(sliderFreq.value),     // Hz
+        waveSpeed: Number(sliderSpeed.value),   // px/s
+        emitRate: Number(sliderEmit.value),     // rings/s
+        masterGain: Number(sliderVol.value) / 100,
+
+        // Nodes
+        source: { x: 260, y: 210, vx: 0, vy: 0, smoothVx: 0, smoothVy: 0, lastX: 260, lastY: 210 },
+        listener: { x: 520, y: 310, ping: 0 },
+
+        // Dragging
+        dragging: null, // 'source' | 'listener' | null
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        pointerTargetX: 260,
+        pointerTargetY: 210,
+
+        // Waves & FX
+        rings: [],
+        emitAccum: 0,
+        sonarAccum: 0,
+        simTime: 0,
+        orbitAngle: 0,
+        flybyPhase: 0,
+        boomCount: 0,
+        boomFlash: 0,
+        wasInCone: false,
+        lastBoomTime: -10,
+        ripplesAtListener: [],
+
+        // Live telemetry
+        mach: 0,
+        observedFreq: 320,
+        radialVel: 0,
+        machAngleDeg: null,
+        distance: 200,
+        pan: 0,
+
+        // Chart history
+        history: [] // { ratio, boom }
+      };
+
+      const MAX_HISTORY = 180;
+      for (let i = 0; i < MAX_HISTORY; i++) {
+        state.history.push({ ratio: 1, boom: false });
+      }
+
+      /* -------------------- Canvas Sizing -------------------- */
+      function resizeCanvases() {
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const wrap = canvas.parentElement;
+        const w = Math.max(280, Math.floor(wrap.clientWidth));
+        const h = Math.max(300, Math.floor(wrap.clientHeight));
+
+        const oldW = state.width || w;
+        const oldH = state.height || h;
+
+        state.width = w;
+        state.height = h;
+        canvas.width = Math.round(w * state.dpr);
+        canvas.height = Math.round(h * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        // Keep nodes proportional on resize
+        state.source.x = clamp((state.source.x / oldW) * w, 30, w - 30);
+        state.source.y = clamp((state.source.y / oldH) * h, 30, h - 30);
+        state.source.lastX = state.source.x;
+        state.source.lastY = state.source.y;
+        state.listener.x = clamp((state.listener.x / oldW) * w, 30, w - 30);
+        state.listener.y = clamp((state.listener.y / oldH) * h, 30, h - 30);
+
+        const cWrap = chartCanvas.parentElement;
+        const cw = Math.max(200, Math.floor(cWrap.clientWidth));
+        const ch = Math.max(80, Math.floor(cWrap.clientHeight));
+        chartCanvas.width = Math.round(cw * state.dpr);
+        chartCanvas.height = Math.round(ch * state.dpr);
+        chartCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        chartCanvas._w = cw;
+        chartCanvas._h = ch;
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function resetNodes() {
+        state.source.x = state.width * 0.28;
+        state.source.y = state.height * 0.38;
+        state.source.lastX = state.source.x;
+        state.source.lastY = state.source.y;
+        state.source.vx = 0;
+        state.source.vy = 0;
+        state.source.smoothVx = 0;
+        state.source.smoothVy = 0;
+
+        state.listener.x = state.width * 0.56;
+        state.listener.y = state.height * 0.58;
+        state.flybyPhase = -state.width * 0.45;
+      }
+
+      /* -------------------- Web Audio Engine -------------------- */
+      const audio = {
+        ctx: null,
+        master: null,
+        compressor: null,
+        panner: null,
+        voiceGain: null,
+        envGain: null,
+        osc1: null,
+        osc2: null,
+        lfo: null,
+        lfoGain: null,
+        filter: null,
+        noiseSource: null,
+        noiseFilter: null,
+        noiseGain: null,
+        noiseBuffer: null,
+        ready: false
+      };
+
+      function createNoiseBuffer(audioCtx) {
+        const len = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      function initAudio() {
+        if (audio.ready) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          elBoomInd.textContent = "Web Audio unavailable in this browser";
+          return;
+        }
+
+        const ac = new AudioCtx();
+        audio.ctx = ac;
+        audio.noiseBuffer = createNoiseBuffer(ac);
+
+        audio.compressor = ac.createDynamicsCompressor();
+        audio.compressor.threshold.value = -16;
+        audio.compressor.knee.value = 12;
+        audio.compressor.ratio.value = 6;
+
+        audio.master = ac.createGain();
+        audio.master.gain.value = 0.0001;
+
+        audio.panner = ac.createStereoPanner();
+        audio.panner.pan.value = 0;
+
+        audio.voiceGain = ac.createGain();
+        audio.voiceGain.gain.value = 0.25;
+
+        audio.envGain = ac.createGain();
+        audio.envGain.gain.value = 1;
+
+        audio.filter = ac.createBiquadFilter();
+        audio.filter.type = "lowpass";
+        audio.filter.frequency.value = 1800;
+        audio.filter.Q.value = 2.0;
+
+        audio.osc1 = ac.createOscillator();
+        audio.osc2 = ac.createOscillator();
+        audio.osc1.type = "sawtooth";
+        audio.osc2.type = "triangle";
+        audio.osc1.frequency.value = state.baseFreq;
+        audio.osc2.frequency.value = state.baseFreq * 1.5;
+
+        const osc2Gain = ac.createGain();
+        osc2Gain.gain.value = 0.32;
+        audio.osc2Gain = osc2Gain;
+
+        // Siren gentle vibrato LFO
+        audio.lfo = ac.createOscillator();
+        audio.lfo.frequency.value = 2.8;
+        audio.lfoGain = ac.createGain();
+        audio.lfoGain.gain.value = 18;
+        audio.lfo.connect(audio.lfoGain);
+        audio.lfoGain.connect(audio.osc1.frequency);
+
+        // Turbine noise channel
+        audio.noiseSource = ac.createBufferSource();
+        audio.noiseSource.buffer = audio.noiseBuffer;
+        audio.noiseSource.loop = true;
+        audio.noiseFilter = ac.createBiquadFilter();
+        audio.noiseFilter.type = "bandpass";
+        audio.noiseFilter.frequency.value = 640;
+        audio.noiseFilter.Q.value = 1.6;
+        audio.noiseGain = ac.createGain();
+        audio.noiseGain.gain.value = 0;
+
+        audio.osc1.connect(audio.filter);
+        audio.osc2.connect(osc2Gain);
+        osc2Gain.connect(audio.filter);
+        audio.filter.connect(audio.envGain);
+
+        audio.noiseSource.connect(audio.noiseFilter);
+        audio.noiseFilter.connect(audio.noiseGain);
+        audio.noiseGain.connect(audio.envGain);
+
+        audio.envGain.connect(audio.voiceGain);
+        audio.voiceGain.connect(audio.panner);
+        audio.panner.connect(audio.compressor);
+        audio.compressor.connect(audio.master);
+        audio.master.connect(ac.destination);
+
+        audio.osc1.start();
+        audio.osc2.start();
+        audio.lfo.start();
+        audio.noiseSource.start();
+
+        audio.ready = true;
+        applyVoiceProfile();
+      }
+
+      function applyVoiceProfile() {
+        if (!audio.ready) return;
+        const now = audio.ctx.currentTime;
+        const v = state.voice;
+
+        if (v === "siren") {
+          audio.osc1.type = "sawtooth";
+          audio.osc2.type = "triangle";
+          audio.osc2Gain.gain.setTargetAtTime(0.32, now, 0.04);
+          audio.filter.frequency.setTargetAtTime(1750, now, 0.04);
+          audio.filter.Q.setTargetAtTime(2.4, now, 0.04);
+          audio.lfoGain.gain.setTargetAtTime(16, now, 0.04);
+          audio.noiseGain.gain.setTargetAtTime(0.0, now, 0.05);
+          audio.envGain.gain.setTargetAtTime(1.0, now, 0.05);
+        } else if (v === "tone") {
+          audio.osc1.type = "sine";
+          audio.osc2.type = "sine";
+          audio.osc2Gain.gain.setTargetAtTime(0.09, now, 0.04);
+          audio.filter.frequency.setTargetAtTime(3400, now, 0.04);
+          audio.filter.Q.setTargetAtTime(0.7, now, 0.04);
+          audio.lfoGain.gain.setTargetAtTime(0, now, 0.04);
+          audio.noiseGain.gain.setTargetAtTime(0.0, now, 0.05);
+          audio.envGain.gain.setTargetAtTime(1.0, now, 0.05);
+        } else if (v === "jet") {
+          audio.osc1.type = "sawtooth";
+          audio.osc2.type = "triangle";
+          audio.osc2Gain.gain.setTargetAtTime(0.24, now, 0.04);
+          audio.filter.frequency.setTargetAtTime(520, now, 0.05);
+          audio.filter.Q.setTargetAtTime(1.2, now, 0.04);
+          audio.lfoGain.gain.setTargetAtTime(0, now, 0.04);
+          audio.noiseGain.gain.setTargetAtTime(0.75, now, 0.05);
+          audio.envGain.gain.setTargetAtTime(1.0, now, 0.05);
+        } else if (v === "sonar") {
+          audio.osc1.type = "sine";
+          audio.osc2.type = "sine";
+          audio.osc2Gain.gain.setTargetAtTime(0.05, now, 0.04);
+          audio.filter.frequency.setTargetAtTime(2800, now, 0.04);
+          audio.filter.Q.setTargetAtTime(1.0, now, 0.04);
+          audio.lfoGain.gain.setTargetAtTime(0, now, 0.04);
+          audio.noiseGain.gain.setTargetAtTime(0.0, now, 0.05);
+        }
+      }
+
+      function triggerSonarPing() {
+        if (!audio.ready || !state.audioEnabled || state.voice !== "sonar") return;
+        const now = audio.ctx.currentTime;
+        audio.envGain.gain.cancelScheduledValues(now);
+        audio.envGain.gain.setValueAtTime(0.001, now);
+        audio.envGain.gain.linearRampToValueAtTime(1.0, now + 0.012);
+        audio.envGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      }
+
+      function triggerSonicBoom(forceVisual = false) {
+        state.boomCount += 1;
+        state.boomFlash = 1.0;
+        elBoomCount.textContent = `${state.boomCount} ${state.boomCount === 1 ? "boom" : "booms"}`;
+        elBoomInd.textContent = "SONIC BOOM! Mach cone swept past the listener ear";
+        elBoomInd.style.color = "#ff6b4a";
+        state.ripplesAtListener.push({ r: 8, alpha: 1.0, color: "#ff6b4a" });
+
+        if (state.history.length > 0) {
+          state.history[state.history.length - 1].boom = true;
+        }
+
+        if (!audio.ready && forceVisual) {
+          initAudio();
+          if (audio.ready && audio.ctx.state === "suspended") {
+            audio.ctx.resume().catch(() => {});
+          }
+        }
+
+        if (!audio.ready) return;
+        if (!state.audioEnabled && !forceVisual) return;
+
+        const ac = audio.ctx;
+        const now = ac.currentTime;
+
+        // Low-end N-wave thump
+        const thump = ac.createOscillator();
+        const thumpGain = ac.createGain();
+        thump.type = "sine";
+        thump.frequency.setValueAtTime(135, now);
+        thump.frequency.exponentialRampToValueAtTime(32, now + 0.34);
+        thumpGain.gain.setValueAtTime(0.001, now);
+        thumpGain.gain.linearRampToValueAtTime(0.85 * Math.max(0.25, state.masterGain), now + 0.009);
+        thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        thump.connect(thumpGain);
+        thumpGain.connect(audio.compressor);
+        thump.start(now);
+        thump.stop(now + 0.48);
+
+        // Filtered pressure crack noise
+        const crack = ac.createBufferSource();
+        crack.buffer = audio.noiseBuffer;
+        const crackFilter = ac.createBiquadFilter();
+        crackFilter.type = "lowpass";
+        crackFilter.frequency.setValueAtTime(1900, now);
+        crackFilter.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+        const crackGain = ac.createGain();
+        crackGain.gain.setValueAtTime(0.55 * Math.max(0.25, state.masterGain), now);
+        crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        crack.connect(crackFilter);
+        crackFilter.connect(crackGain);
+        crackGain.connect(audio.compressor);
+        crack.start(now);
+        crack.stop(now + 0.35);
+      }
+
+      function toggleAudio() {
+        initAudio();
+        if (!audio.ready) return;
+        state.audioEnabled = !state.audioEnabled;
+        if (state.audioEnabled && audio.ctx.state === "suspended") {
+          audio.ctx.resume().catch(() => {});
+        }
+        elAudioBtn.classList.toggle("is-active", state.audioEnabled);
+        elAudioBtn.setAttribute("aria-pressed", String(state.audioEnabled));
+        elAudioLabel.textContent = state.audioEnabled ? "Audio Live" : "Enable Audio";
+        elBoomInd.style.color = "";
+        elBoomInd.textContent = state.audioEnabled
+          ? "Audio active • Drag beacon past the ear to hear pitch plunge"
+          : "Audio paused • Visual simulation running";
+        if (state.audioEnabled) {
+          audio.master.gain.setTargetAtTime(state.masterGain, audio.ctx.currentTime, 0.04);
+        } else {
+          audio.master.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.04);
+        }
+      }
+
+      function updateAudioFrame() {
+        if (!audio.ready) return;
+        const ac = audio.ctx;
+        const now = ac.currentTime;
+
+        const targetMaster = state.audioEnabled && !state.paused ? state.masterGain : 0.0001;
+        audio.master.gain.setTargetAtTime(targetMaster, now, 0.035);
+
+        // Smooth pitch update
+        const f = clamp(state.observedFreq, 55, 2200);
+        audio.osc1.frequency.setTargetAtTime(f, now, 0.022);
+        audio.osc2.frequency.setTargetAtTime(f * (state.voice === "siren" ? 1.498 : 2.0), now, 0.022);
+        audio.noiseFilter.frequency.setTargetAtTime(clamp(f * 2.2, 220, 4200), now, 0.03);
+
+        // Stereo panning
+        audio.panner.pan.setTargetAtTime(clamp(state.pan, -1, 1), now, 0.03);
+
+        // Distance attenuation (gentle so even distant flybys stay audible)
+        const refDist = Math.max(120, Math.min(state.width, state.height) * 0.35);
+        const atten = clamp(refDist / (state.distance + refDist * 0.48), 0.16, 1.0);
+        audio.voiceGain.gain.setTargetAtTime(0.28 * atten, now, 0.03);
+      }
+
+      /* -------------------- Interaction / Pointer Events -------------------- */
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clamp(e.clientX - rect.left, 16, state.width - 16),
+          y: clamp(e.clientY - rect.top, 16, state.height - 16)
+        };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const p = getCanvasPos(e);
+        const ds = Math.hypot(p.x - state.source.x, p.y - state.source.y);
+        const dl = Math.hypot(p.x - state.listener.x, p.y - state.listener.y);
+
+        if (!state.hasInteracted) {
+          state.hasInteracted = true;
+          elHint.classList.add("is-hidden");
+        }
+
+        if (dl < 34 && dl < ds) {
+          state.dragging = "listener";
+          state.dragOffsetX = state.listener.x - p.x;
+          state.dragOffsetY = state.listener.y - p.y;
+        } else {
+          // Clicking anywhere grabs or teleports the emitter beacon to Manual mode
+          if (state.mode !== "manual") {
+            setMode("manual");
+          }
+          state.dragging = "source";
+          if (ds < 42) {
+            state.dragOffsetX = state.source.x - p.x;
+            state.dragOffsetY = state.source.y - p.y;
+          } else {
+            state.dragOffsetX = 0;
+            state.dragOffsetY = 0;
+            state.source.x = p.x;
+            state.source.y = p.y;
+            state.source.lastX = p.x;
+            state.source.lastY = p.y;
+          }
+          state.pointerTargetX = clamp(p.x + state.dragOffsetX, 18, state.width - 18);
+          state.pointerTargetY = clamp(p.y + state.dragOffsetY, 18, state.height - 18);
+        }
+
+        canvas.classList.add("is-dragging");
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.dragging) return;
+        const p = getCanvasPos(e);
+        if (state.dragging === "listener") {
+          state.listener.x = clamp(p.x + state.dragOffsetX, 24, state.width - 24);
+          state.listener.y = clamp(p.y + state.dragOffsetY, 24, state.height - 24);
+        } else if (state.dragging === "source") {
+          state.pointerTargetX = clamp(p.x + state.dragOffsetX, 18, state.width - 18);
+          state.pointerTargetY = clamp(p.y + state.dragOffsetY, 18, state.height - 18);
+        }
+      });
+
+      function endDrag() {
+        state.dragging = null;
+        canvas.classList.remove("is-dragging");
+      }
+
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      /* -------------------- Controls Wiring -------------------- */
+      function setMode(mode) {
+        state.mode = mode;
+        modeButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.mode === mode));
+        elModeReadout.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+        if (mode === "subsonic" || mode === "transonic" || mode === "supersonic") {
+          state.flybyPhase = -state.width * 0.42;
+        }
+      }
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setMode(btn.dataset.mode);
+          if (!state.hasInteracted) {
+            state.hasInteracted = true;
+            elHint.classList.add("is-hidden");
+          }
+        });
+      });
+
+      voiceButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.voice = btn.dataset.voice;
+          voiceButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
+          elVoiceReadout.textContent = btn.textContent;
+          applyVoiceProfile();
+        });
+      });
+
+      elAudioBtn.addEventListener("click", toggleAudio);
+
+      sliderFreq.addEventListener("input", () => {
+        state.baseFreq = Number(sliderFreq.value);
+        outFreq.textContent = `${state.baseFreq} Hz`;
+      });
+
+      sliderSpeed.addEventListener("input", () => {
+        state.waveSpeed = Number(sliderSpeed.value);
+        outSpeed.textContent = `${state.waveSpeed} px/s`;
+      });
+
+      sliderEmit.addEventListener("input", () => {
+        state.emitRate = Number(sliderEmit.value);
+        outEmit.textContent = `${state.emitRate} Hz`;
+      });
+
+      sliderVol.addEventListener("input", () => {
+        state.masterGain = Number(sliderVol.value) / 100;
+        outVol.textContent = `${sliderVol.value}%`;
+      });
+
+      btnPause.addEventListener("click", () => {
+        state.paused = !state.paused;
+        btnPause.classList.toggle("is-active", state.paused);
+        btnPause.textContent = state.paused ? "Resume" : "Pause";
+      });
+
+      btnClear.addEventListener("click", () => {
+        state.rings.length = 0;
+        state.ripplesAtListener.length = 0;
+      });
+
+      btnReset.addEventListener("click", () => {
+        setMode("manual");
+        resetNodes();
+        state.rings.length = 0;
+      });
+
+      btnBoomTest.addEventListener("click", () => {
+        triggerSonicBoom(true);
+      });
+
+      /* -------------------- Simulation Step -------------------- */
+      function step(dt) {
+        state.simTime += dt;
+
+        // 1. Update Source Position based on mode
+        const src = state.source;
+        src.lastX = src.x;
+        src.lastY = src.y;
+
+        if (state.mode === "manual") {
+          if (state.dragging === "source") {
+            const follow = 1 - Math.exp(-26 * dt);
+            src.x += (state.pointerTargetX - src.x) * follow;
+            src.y += (state.pointerTargetY - src.y) * follow;
+          } else {
+            // Smooth coasting decay after release
+            src.smoothVx *= Math.exp(-4.5 * dt);
+            src.smoothVy *= Math.exp(-4.5 * dt);
+            src.x = clamp(src.x + src.smoothVx * dt, 18, state.width - 18);
+            src.y = clamp(src.y + src.smoothVy * dt, 18, state.height - 18);
+          }
+        } else if (state.mode === "orbit") {
+          const radius = Math.min(state.width, state.height) * 0.28;
+          const speed = state.waveSpeed * 1.18;
+          const angularVel = speed / Math.max(radius, 80);
+          state.orbitAngle += angularVel * dt;
+          const cx = state.width * 0.5;
+          const cy = state.height * 0.5;
+          src.x = cx + Math.cos(state.orbitAngle) * radius;
+          src.y = cy + Math.sin(state.orbitAngle) * radius;
+        } else {
+          // Straight flybys passing near listener
+          let machTarget = 0.65;
+          if (state.mode === "transonic") machTarget = 1.00;
+          if (state.mode === "supersonic") machTarget = 1.65;
+          const speed = state.waveSpeed * machTarget;
+          const span = state.width + 240;
+          state.flybyPhase += speed * dt;
+          if (state.flybyPhase > span * 0.5) {
+            state.flybyPhase = -span * 0.5;
+          }
+          src.x = state.width * 0.5 + state.flybyPhase;
+          // Pass close above the listener ear for maximum pitch plunge
+          const targetY = clamp(state.listener.y - 68, 56, state.height - 96);
+          src.y += (targetY - src.y) * Math.min(1, dt * 8);
+        }
+
+        // Instantaneous velocity
+        if (dt > 0.0001) {
+          src.vx = (src.x - src.lastX) / dt;
+          src.vy = (src.y - src.lastY) / dt;
+          const alpha = 1 - Math.exp(-14 * dt);
+          src.smoothVx += (src.vx - src.smoothVx) * alpha;
+          src.smoothVy += (src.vy - src.smoothVy) * alpha;
+        }
+
+        const speed = Math.hypot(src.smoothVx, src.smoothVy);
+        state.mach = speed / state.waveSpeed;
+
+        // 2. Relative geometry to listener
+        const dx = state.listener.x - src.x;
+        const dy = state.listener.y - src.y;
+        const dist = Math.hypot(dx, dy);
+        state.distance = dist;
+
+        const rHatX = dist > 0.001 ? dx / dist : 1;
+        const rHatY = dist > 0.001 ? dy / dist : 0;
+
+        // Radial velocity toward listener (+ approaching, - receding)
+        const vToward = src.smoothVx * rHatX + src.smoothVy * rHatY;
+        state.radialVel = vToward;
+
+        // Acoustic Doppler formula clamped cleanly for musicality
+        const c = state.waveSpeed;
+        let ratio;
+        if (vToward >= c * 0.88) {
+          // Near sonic pile-up / shock front
+          ratio = 2.65;
+        } else {
+          ratio = c / Math.max(c - vToward, c * 0.25);
+        }
+        ratio = clamp(ratio, 0.34, 2.85);
+        state.observedFreq = state.baseFreq * ratio;
+
+        // Stereo pan relative to listener ear
+        state.pan = clamp((src.x - state.listener.x) / (state.width * 0.42), -1, 1);
+
+        // 3. Mach angle & sonic boom cone crossing check
+        if (state.mach > 1.01) {
+          const sinMu = clamp(1 / state.mach, 0.08, 1);
+          state.machAngleDeg = (Math.asin(sinMu) * 180) / Math.PI;
+
+          // Check if listener lies inside the trailing Mach cone
+          const vxNorm = src.smoothVx / speed;
+          const vyNorm = src.smoothVy / speed;
+          // Projection behind source
+          const behind = -(dx * vxNorm + dy * vyNorm);
+          const perp = Math.abs(dx * -vyNorm + dy * vxNorm);
+          const inCone = behind > 6 && dist < state.width * 0.95 && perp <= behind * Math.tan(Math.asin(sinMu));
+
+          if (inCone && !state.wasInCone && state.simTime - state.lastBoomTime > 0.55) {
+            state.lastBoomTime = state.simTime;
+            triggerSonicBoom(false);
+          }
+          state.wasInCone = inCone;
+        } else {
+          state.machAngleDeg = null;
+          state.wasInCone = false;
+        }
+
+        // 4. Emit wavefront rings
+        const emitPeriod = 1 / Math.max(1, state.emitRate);
+        state.emitAccum += dt;
+        while (state.emitAccum >= emitPeriod) {
+          state.emitAccum -= emitPeriod;
+          if (state.rings.length < 140) {
+            state.rings.push({
+              x: src.x,
+              y: src.y,
+              r: 2,
+              maxR: Math.hypot(state.width, state.height) * 0.72,
+              machAtEmit: state.mach,
+              hitListener: false
+            });
+          }
+        }
+
+        // Sonar pulse cadence (scales slightly with Doppler ratio)
+        state.sonarAccum += dt * (state.voice === "sonar" ? clamp(ratio, 0.5, 2.2) : 1);
+        if (state.sonarAccum >= 0.42) {
+          state.sonarAccum = 0;
+          triggerSonarPing();
+        }
+
+        // 5. Expand existing rings & check listener crossings
+        for (let i = state.rings.length - 1; i >= 0; i--) {
+          const ring = state.rings[i];
+          const prevR = ring.r;
+          ring.r += state.waveSpeed * dt;
+
+          const dToEar = Math.hypot(state.listener.x - ring.x, state.listener.y - ring.y);
+          if (!ring.hitListener && prevR <= dToEar && ring.r >= dToEar) {
+            ring.hitListener = true;
+            state.listener.ping = Math.min(1, state.listener.ping + 0.55);
+          }
+
+          if (ring.r > ring.maxR) {
+            state.rings.splice(i, 1);
+          }
+        }
+
+        // Decay FX
+        state.listener.ping *= Math.exp(-7 * dt);
+        state.boomFlash *= Math.exp(-3.8 * dt);
+        for (let i = state.ripplesAtListener.length - 1; i >= 0; i--) {
+          const rp = state.ripplesAtListener[i];
+          rp.r += 165 * dt;
+          rp.alpha *= Math.exp(-2.8 * dt);
+          if (rp.alpha < 0.03) state.ripplesAtListener.splice(i, 1);
+        }
+
+        // 6. Push chart history sample
+        state.history.push({ ratio, boom: false });
+        if (state.history.length > MAX_HISTORY) {
+          state.history.shift();
+        }
+      }
+
+      /* -------------------- Rendering -------------------- */
+      function renderBasin() {
+        const w = state.width;
+        const h = state.height;
+
+        // Deep pond gradient
+        const bgGrad = ctx.createRadialGradient(
+          state.listener.x, state.listener.y, 18,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+        );
+        bgGrad.addColorStop(0, "#0a1720");
+        bgGrad.addColorStop(0.55, "#061016");
+        bgGrad.addColorStop(1, "#03070a");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle bathymetric drafting grid
+        ctx.save();
+        ctx.strokeStyle = "rgba(94, 214, 206, 0.055)";
+        ctx.lineWidth = 1;
+        const stepGrid = 56;
+        for (let x = stepGrid; x < w; x += stepGrid) {
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, h);
+          ctx.stroke();
+        }
+        for (let y = stepGrid; y < h; y += stepGrid) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(w, y + 0.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Sonic boom basin wash
+        if (state.boomFlash > 0.02) {
+          ctx.fillStyle = `rgba(255, 107, 74, ${state.boomFlash * 0.14})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Expanding wavefront rings with additive caustic overlap
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let i = 0; i < state.rings.length; i++) {
+          const ring = state.rings[i];
+          const life = 1 - ring.r / ring.maxR;
+          if (life <= 0) continue;
+          const alpha = life * life * 0.62;
+          const isHot = ring.machAtEmit >= 0.98;
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          ctx.lineWidth = isHot ? 2.1 : 1.45;
+          ctx.strokeStyle = isHot
+            ? `rgba(255, 126, 86, ${alpha * 1.15})`
+            : `rgba(46, 230, 214, ${alpha})`;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Line-of-sight vector between source and listener
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = "rgba(244, 239, 230, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(state.source.x, state.source.y);
+        ctx.lineTo(state.listener.x, state.listener.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Supersonic Mach Cone Envelope
+        const src = state.source;
+        const speed = Math.hypot(src.smoothVx, src.smoothVy);
+        if (state.mach > 1.01 && speed > 1) {
+          const dirX = src.smoothVx / speed;
+          const dirY = src.smoothVy / speed;
+          const backAngle = Math.atan2(-dirY, -dirX);
+          const mu = Math.asin(clamp(1 / state.mach, 0.08, 1));
+          const coneLen = Math.hypot(w, h) * 0.9;
+
+          const x1 = src.x + Math.cos(backAngle + mu) * coneLen;
+          const y1 = src.y + Math.sin(backAngle + mu) * coneLen;
+          const x2 = src.x + Math.cos(backAngle - mu) * coneLen;
+          const y2 = src.y + Math.sin(backAngle - mu) * coneLen;
+
+          ctx.save();
+          // Soft cone interior glow
+          const coneGrad = ctx.createLinearGradient(
+            src.x, src.y,
+            src.x - dirX * 260, src.y - dirY * 260
+          );
+          coneGrad.addColorStop(0, "rgba(255, 107, 74, 0.24)");
+          coneGrad.addColorStop(0.5, "rgba(255, 107, 74, 0.06)");
+          coneGrad.addColorStop(1, "rgba(255, 107, 74, 0)");
+
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Sharp Mach shock tangent rays
+          ctx.strokeStyle = "rgba(255, 128, 86, 0.9)";
+          ctx.lineWidth = 2;
+          ctx.shadowColor = "rgba(255, 107, 74, 0.7)";
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(src.x, src.y);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          // Mach angle arc μ
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "rgba(245, 185, 66, 0.7)";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(src.x, src.y, 38, backAngle - mu, backAngle + mu);
+          ctx.stroke();
+
+          ctx.fillStyle = "#f5b942";
+          ctx.font = "600 11px 'JetBrains Mono', monospace";
+          ctx.fillText(
+            `μ=${state.machAngleDeg ? state.machAngleDeg.toFixed(0) : "—"}°`,
+            src.x + Math.cos(backAngle) * 52 - 18,
+            src.y + Math.sin(backAngle) * 52 + 4
+          );
+          ctx.restore();
+        }
+
+        // Listener boom ripples
+        for (const rp of state.ripplesAtListener) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(state.listener.x, state.listener.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 107, 74, ${rp.alpha})`;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Virtual Listener Ear Node (ivory hydrophone)
+        const ear = state.listener;
+        ctx.save();
+        const earHalo = ctx.createRadialGradient(ear.x, ear.y, 6, ear.x, ear.y, 34 + ear.ping * 14);
+        earHalo.addColorStop(0, `rgba(244, 239, 230, ${0.26 + ear.ping * 0.35})`);
+        earHalo.addColorStop(1, "rgba(244, 239, 230, 0)");
+        ctx.fillStyle = earHalo;
+        ctx.beginPath();
+        ctx.arc(ear.x, ear.y, 34 + ear.ping * 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer ring
+        ctx.beginPath();
+        ctx.arc(ear.x, ear.y, 16, 0, Math.PI * 2);
+        ctx.fillStyle = "#0a141c";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ear.ping > 0.35 ? "#2ee6d6" : "#f4efe6";
+        ctx.stroke();
+
+        // Stylized ear/hydrophone arcs
+        ctx.beginPath();
+        ctx.arc(ear.x, ear.y, 6.5, -Math.PI * 0.7, Math.PI * 0.65);
+        ctx.strokeStyle = "#f4efe6";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ear.x + 1, ear.y + 0.5, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#2ee6d6";
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(244, 239, 230, 0.85)";
+        ctx.font = "600 10px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("EAR (L)", ear.x, ear.y + 30);
+        ctx.restore();
+
+        // Velocity Vector Arrow on Emitter
+        if (speed > 18) {
+          const vecScale = 0.22;
+          const ax = src.x + src.smoothVx * vecScale;
+          const ay = src.y + src.smoothVy * vecScale;
+          ctx.save();
+          ctx.strokeStyle = state.mach >= 1 ? "rgba(255, 107, 74, 0.85)" : "rgba(46, 230, 214, 0.75)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(ax, ay);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Emitter Beacon Node (coral)
+        ctx.save();
+        const isSup = state.mach >= 1;
+        const srcHalo = ctx.createRadialGradient(src.x, src.y, 4, src.x, src.y, isSup ? 38 : 28);
+        srcHalo.addColorStop(0, isSup ? "rgba(255, 107, 74, 0.72)" : "rgba(255, 107, 74, 0.48)");
+        srcHalo.addColorStop(1, "rgba(255, 107, 74, 0)");
+        ctx.fillStyle = srcHalo;
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, isSup ? 38 : 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, isSup ? 10 : 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff6b4a";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff1ec";
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 224, 214, 0.9)";
+        ctx.font = "600 10px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("BEACON (S)", src.x, src.y - 17);
+        ctx.restore();
+      }
+
+      function renderChart() {
+        const w = chartCanvas._w || 300;
+        const h = chartCanvas._h || 100;
+
+        chartCtx.clearRect(0, 0, w, h);
+        chartCtx.fillStyle = "#04080b";
+        chartCtx.fillRect(0, 0, w, h);
+
+        // Map ratio [0.35 .. 2.75] into vertical space
+        const minR = 0.3;
+        const maxR = 2.75;
+        const toY = (r) => {
+          const norm = (clamp(r, minR, maxR) - minR) / (maxR - minR);
+          return h - 10 - norm * (h - 20);
+        };
+
+        // Baseline f0 dashed reference
+        const yBase = toY(1.0);
+        chartCtx.save();
+        chartCtx.setLineDash([4, 4]);
+        chartCtx.strokeStyle = "rgba(244, 239, 230, 0.22)";
+        chartCtx.lineWidth = 1;
+        chartCtx.beginPath();
+        chartCtx.moveTo(0, yBase);
+        chartCtx.lineTo(w, yBase);
+        chartCtx.stroke();
+        chartCtx.restore();
+
+        // Label f0
+        chartCtx.fillStyle = "rgba(142, 166, 176, 0.72)";
+        chartCtx.font = "500 9.5px 'JetBrains Mono', monospace";
+        chartCtx.fillText(`f₀ ${state.baseFreq} Hz`, 8, Math.max(12, yBase - 4));
+
+        // Area + Trace
+        const hist = state.history;
+        const stepX = w / (MAX_HISTORY - 1);
+
+        chartCtx.save();
+        chartCtx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = i * stepX;
+          const y = toY(hist[i].ratio);
+          if (i === 0) chartCtx.moveTo(x, y);
+          else chartCtx.lineTo(x, y);
+        }
+        chartCtx.strokeStyle = state.mach >= 1 ? "#ff6b4a" : "#2ee6d6";
+        chartCtx.lineWidth = 2;
+        chartCtx.stroke();
+
+        // Boom marker ticks
+        for (let i = 0; i < hist.length; i++) {
+          if (hist[i].boom) {
+            const x = i * stepX;
+            chartCtx.strokeStyle = "rgba(255, 107, 74, 0.8)";
+            chartCtx.lineWidth = 1.5;
+            chartCtx.beginPath();
+            chartCtx.moveTo(x, 0);
+            chartCtx.lineTo(x, h);
+            chartCtx.stroke();
+          }
+        }
+        chartCtx.restore();
+      }
+
+      function updateTelemetryUI() {
+        const m = state.mach;
+        elHudMach.textContent = m.toFixed(2);
+        const isSup = m >= 1.0;
+        const isTrans = m >= 0.92 && m < 1.05;
+        elMachPill.classList.toggle("is-supersonic", isSup);
+        elHudRegime.textContent = isSup ? "Supersonic" : isTrans ? "Transonic" : "Subsonic";
+
+        elReadFreq.textContent = `${Math.round(state.observedFreq)} Hz`;
+        const ratio = state.observedFreq / Math.max(1, state.baseFreq);
+        const semitones = 12 * Math.log2(Math.max(0.05, ratio));
+        elReadShift.textContent = `${semitones >= 0 ? "+" : ""}${semitones.toFixed(1)} st`;
+
+        elReadFreq.className = "metric-value " + (ratio > 1.06 ? "is-high" : ratio < 0.94 ? "is-low" : "");
+        elReadShift.className = "metric-value " + (semitones > 1 ? "is-high" : semitones < -1 ? "is-low" : "");
+        elReadAngle.textContent = state.machAngleDeg ? `${state.machAngleDeg.toFixed(1)}°` : "—";
+        elReadVr.textContent = `${Math.round(state.radialVel)} px/s`;
+      }
+
+      /* -------------------- Main Loop -------------------- */
+      let lastTime = performance.now();
+      let uiAccum = 0;
+
+      function frame(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        if (!state.paused) {
+          step(dt);
+        }
+
+        updateAudioFrame();
+        renderBasin();
+        renderChart();
+
+        uiAccum += dt;
+        if (uiAccum >= 0.05) {
+          uiAccum = 0;
+          updateTelemetryUI();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      /* -------------------- Boot -------------------- */
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+      resetNodes();
+
+      // Seed a few delicate opening wavefronts so the basin looks alive immediately
+      for (let i = 1; i <= 5; i++) {
+        state.rings.push({
+          x: state.source.x,
+          y: state.source.y,
+          r: i * 32,
+          maxR: Math.hypot(state.width, state.height) * 0.72,
+          machAtEmit: 0.4,
+          hitListener: false
+        });
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
